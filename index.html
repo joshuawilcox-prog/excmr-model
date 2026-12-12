@@ -19,54 +19,56 @@ h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1
 </head>
 <body>
 <style>
-header{background:var(--cob);color:#fff;padding:18px 0 16px}
-header h1{font-size:clamp(26px,4vw,40px)}
-header p{margin:6px 0 0;max-width:70ch;color:#dfe6ff;font-size:15px}
+header{background:var(--cob);color:#fff;padding:8px 0}
+header .wrap{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+header h1{font-size:22px}
+header p{margin:0;color:#dfe6ff;font-size:14px}
 </style>
-<header><div class="wrap"><h1>Exercise CMR bore geometry</h1><p>Supine cycling on a table-mounted ergometer in a 70 cm bore. Set the body and bike; the model finds where the heart has to sit and how close the knees come to the bore.</p></div></header>
+<header><div class="wrap"><h1>Exercise CMR bore geometry</h1><p>Supine cycling on a table-mounted ergometer in a 70 cm bore: where the heart sits, how close the knees come.</p></div></header>
 
 <style>
-.top{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:16px 0}
-@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
-.fig{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:8px}
-svg{display:block;width:100%;height:auto}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
-button,select{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+.top{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px;padding:10px 0}
+@media(min-width:961px){.top{height:calc(100vh - 48px);min-height:560px}}
+@media(max-width:960px){.top{grid-template-columns:minmax(0,1fr)}}
+.stage{display:flex;flex-direction:column;gap:8px;min-height:0}
+.fig{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:4px;flex:1 1 auto;min-height:0;display:flex}
+svg{display:block;width:100%;height:100%;max-height:100%}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button,select{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--cobi);outline-offset:2px}
-button.pri{background:var(--cob);color:#fff;border-color:var(--cob)}
-.read{display:grid;gap:8px;align-content:start}
-.k{border:1px solid var(--line);border-radius:6px;padding:10px 12px}
-.k b{display:block;font:600 28px/1.1 "Space Grotesk",sans-serif}
-.k span{font-size:13px;color:var(--mut)}
+button.pri{background:var(--cob);color:#fff;border-color:var(--cob);min-width:78px}
+.ang{font:600 14px "Space Grotesk",sans-serif;min-width:6.5em}
+.read{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+@media(max-width:600px){.read{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.k{border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.k b{display:block;font:600 20px/1.1 "Space Grotesk",sans-serif}
+.k span{font-size:12px;line-height:1.25;color:var(--mut);display:block}
 .k.warn b{color:var(--red)}.k.good b{color:var(--ok)}
 .note{font-size:13px;color:var(--mut)}
+.pan{border:1px solid var(--line);border-radius:6px;padding:6px 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;align-content:start;overflow:auto}
+.pan h2{grid-column:1/-1;font-size:15px;margin:4px 0 0;color:var(--cobi)}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:0 6px;align-items:center;padding:2px 0}
+.pr label{font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr .l{font:600 14px "Space Grotesk",sans-serif;color:var(--cobi);margin-right:4px}
+.pr input[type=range]{grid-column:1/-1;width:100%;height:22px;margin:0;accent-color:var(--cob)}
+input[type=number]{font:inherit;font-size:15px;width:100%;min-height:30px;padding:2px 4px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);text-align:right}
 </style>
 <main class="wrap">
 <section class="top">
-<div>
-<div class="fig"><svg id="sv" viewBox="-1000 -730 3000 1170" role="img" aria-label="Scale side view of the scanner, patient and ergometer"></svg></div>
+<div class="stage">
+<div class="fig"><svg id="sv" viewBox="-1000 -730 3000 1110" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Scale side view of the scanner, patient and ergometer"></svg></div>
 <div class="bar">
+<button id="back" aria-label="Step back 10 degrees">◀ Step</button>
 <button id="play" class="pri" aria-pressed="true">Pause</button>
-<label for="preset" class="note">Preset</label>
-<select id="preset"></select>
+<button id="fwd" aria-label="Step forward 10 degrees">Step ▶</button>
+<span class="ang" id="ang" aria-live="polite"></span>
+<select id="preset" aria-label="Preset"></select>
 <button id="reset">Reset</button>
 </div>
-<p class="note">Drawn to scale in mm. Orange curve: knee path over one revolution. Hatched band: the zone the Lode brake section must stay out of.</p>
-</div>
 <div class="read" id="read" aria-live="polite"></div>
+</div>
+<div class="pan" id="pan"><h2>Body and bike (mm)</h2><div id="ctl" style="display:contents"></div><h2>Scanner and limits (mm)</h2><div id="ctl2" style="display:contents"></div><p class="note" style="grid-column:1/-1;margin:6px 0 0">Hover a name for its definition. Crank turns clockwise as drawn; steps are 10°; arrow keys step, space plays.</p></div>
 </section>
-
-<style>
-.ctl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px;padding:4px 0 18px}
-.ctl h2{grid-column:1/-1;font-size:22px;margin-top:8px}
-.row{display:grid;grid-template-columns:2.2em minmax(0,1fr) 84px;gap:8px;align-items:center}
-.row .l{font:600 18px "Space Grotesk",sans-serif;color:var(--cobi)}
-.row p{grid-column:1/-1;margin:0 0 -4px;font-size:13px;color:var(--mut)}
-input[type=range]{width:100%;height:44px;accent-color:var(--cob)}
-input[type=number]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
-</style>
-<section class="ctl" id="ctl"><h2>Body and bike</h2></section>
-<section class="ctl" id="ctl2"><h2>Scanner and limits</h2></section>
 
 <style>
 .src{border-top:1px solid var(--line);padding:14px 0 30px;font-size:14px;color:var(--mut)}
@@ -81,6 +83,7 @@ input[type=number]{font:inherit;font-size:16px;width:100%;min-height:44px;paddin
 <li>The heart sits A behind the hip. If that leaves it past isocentre the heart offset is zero and the spindle sits further out; otherwise the offset is how far the heart lies outside isocentre.</li>
 <li>The knee is solved by two-link geometry for each crank angle. Peak knee height adds soft tissue above the joint and is compared with the bore roof, taken at the knee's lateral offset, where the knee lies inside the bore.</li>
 <li>Presets: UK Biobank stature (Fry et al. 2017, ages 45–64, pooled median 175.8 cm men, 162.6 cm women; P5/P95 assume normal heights). Segment ratios from ANSUR II mean landmark heights (Gordon et al. 2015); heart level from CT offsets to the xiphoid (Shin et al. 2007). D includes 80 mm from ankle to pedal spindle. Bore 70 cm and cover 157 cm (Siemens Sola); crank 90 mm and 50 cm brake clearance (Lode MRI Ergometer manual). θ 25–35° from bike-fit studies (Peveler 2007–2011; Bini 2011).</li>
+<li>Hover any parameter name for its definition. Gusso 2012 kept the heart within 110 mm of isocentre and reported off-resonance artefacts beyond 150 mm.</li>
 <li>Placeholders until measured: B, E, G, soft tissue, cover position and table-to-bore-centre offset.</li>
 </ul>
 </section>
@@ -100,13 +103,13 @@ const P=[
 const S=[
  ["cover","Cover face","Isocentre to front cover, mm (157 cm system ÷ 2)",700,900,785],
  ["gap","Brake clearance","Minimum brake-to-cover distance, mm (Lode manual: 500)",300,800,500],
- ["tbc","Table below bore centre","Table top below bore axis, mm",100,300,200],
- ["lat","Knee off midline","Lateral offset where bore roof is checked, mm",0,200,100],
+ ["tbc","Table→bore axis","Table top below bore axis, mm",100,300,200],
+ ["lat","Knee lateral","Lateral offset where bore roof is checked, mm",0,200,100],
  ["soft","Soft tissue","Added above knee joint, mm",20,100,50]];
 const R={M:[.2028,.2331,.2385],F:[.1803,.2328,.2476]};
 const pre=[["Median UK man, 175.8 cm","M",1758],["Median UK woman, 162.6 cm","F",1626],["95th centile man, 187.0 cm","M",1870],["5th centile man, 164.6 cm","M",1646],["95th centile woman, 172.9 cm","F",1729],["5th centile woman, 152.2 cm","F",1522],["Custom","",0]];
 const v={},$=id=>document.getElementById(id);
-function mk(list,host){host.insertAdjacentHTML("beforeend",list.map(([k,n,h,lo,hi,d])=>{v[k]=d;return `<div><div class="row"><p>${h}</p><span class="l">${k.length>2?"":k}</span><input type="range" id="r_${k}" min="${lo}" max="${hi}" step="1" value="${d}" aria-label="${n}"><input type="number" id="n_${k}" min="${lo}" max="${hi}" value="${d}" aria-label="${n} value"></div><div class="note">${n}</div></div>`}).join(""));
+function mk(list,host){host.insertAdjacentHTML("beforeend",list.map(([k,n,h,lo,hi,d])=>{v[k]=d;return `<div class="pr" title="${h}"><label for="n_${k}">${k.length>2?"":`<span class="l">${k}</span>`}${n}</label><input type="number" id="n_${k}" min="${lo}" max="${hi}" value="${d}"><input type="range" id="r_${k}" min="${lo}" max="${hi}" step="1" value="${d}" aria-label="${n}"></div>`}).join(""));
  list.forEach(([k])=>{const r=$("r_"+k),n=$("n_"+k);const set=x=>{v[k]=+x;r.value=x;n.value=x;if("ACD".includes(k))$("preset").value="6";draw()};r.oninput=e=>set(e.target.value);n.onchange=e=>set(e.target.value)})}
 mk(P,$("ctl"));mk(S,$("ctl2"));
 $("preset").innerHTML=pre.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("");
@@ -146,16 +149,20 @@ function render(){const {cover,gap,tbc,F,E,B,A}=v,c=getComputedStyle(document.do
  s+=T(hz0,B+150,"Heart","var(--red)","middle")+T(m.bz,-60,"Brake (G = "+v.G+")","var(--cobi)","middle")+T(-cover+20,m.roofC-50,"Bore roof at knee offset","var(--red)");
  s+=T(m.pk[0],m.pk[1]+v.soft+30,"Peak knee "+Math.round(m.top),"var(--org)","middle");
  s+=`<line x1="0" x2="${hz0}" y1="${y(-300)}" y2="${y(-300)}" stroke="var(--red)" stroke-width="6"/>`+T(Math.max(hz0,0)+20,-315,"Heart offset "+Math.round(m.off)+" mm","var(--red)");
- sv.innerHTML=s}
+ sv.innerHTML=s;$("ang").textContent="Crank "+Math.round(((2*Math.PI-ang)%(2*Math.PI))*180/Math.PI)+"°"}
 function readout(){if(m.bad){$("read").innerHTML='<div class="k warn"><b>Unreachable</b><span>Lower E or raise B</span></div>';return}
  const k=(t,b,c="")=>`<div class="k ${c}"><b>${b}</b><span>${t}</span></div>`;
  const o=Math.round(m.off),cl=Math.round(m.clr);
- $("read").innerHTML=k("Heart offset from isocentre, mm"+(o>150?" — beyond 150 mm off-resonance artefacts reported (Gusso 2012)":o>110?" — beyond the 110 mm Gusso 2012 achieved":""),o,o>110?"warn":"good")+
- k("Peak knee top above table, mm, at "+Math.round(m.pk[0])+" mm from isocentre",Math.round(m.top))+
- k(m.inBore?"Clearance to bore roof at the knee, mm":"Knee peaks outside the cover; bore roof not limiting",m.inBore?cl:"—",m.inBore&&cl<0?"warn":m.inBore&&cl<30?"warn":"good")+
+ $("read").innerHTML=k("Heart offset from isocentre, mm"+(o>150?"; >150: artefact risk":o>110?"; >110 Gusso max":""),o,o>110?"warn":"good")+
+ k("Peak knee top, mm (at "+Math.round(m.pk[0])+" from iso)",Math.round(m.top))+
+ k(m.inBore?"Knee clearance to bore roof, mm":"Knee peaks outside bore",m.inBore?cl:"—",m.inBore&&cl<0?"warn":m.inBore&&cl<30?"warn":"good")+
  k("Spindle from isocentre, mm",Math.round(m.sz))+k("Brake centre from isocentre, mm",Math.round(m.bz))+
- `<p class="note">Values update as you drag. Placeholders: B, E, G, cover position and table offset.</p>`}
-$("play").onclick=e=>{run=!run;e.target.textContent=run?"Pause":"Play";e.target.setAttribute("aria-pressed",run)};
+ ""}
+const pl=$("play"),setRun=x=>{run=x;pl.textContent=run?"Pause":"Play";pl.setAttribute("aria-pressed",run)};
+pl.onclick=()=>setRun(!run);
+const step=d=>{setRun(false);ang=((ang-d*Math.PI/18)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);render()};
+$("fwd").onclick=()=>step(1);$("back").onclick=()=>step(-1);
+document.addEventListener("keydown",e=>{if(e.target.closest("input,select"))return;if(e.key==="ArrowRight")step(1);else if(e.key==="ArrowLeft")step(-1);else if(e.key===" "){e.preventDefault();setRun(!run)}});
 if(!run){$("play").textContent="Play";$("play").setAttribute("aria-pressed","false")}
 let last=0;function tick(t){if(run&&m&&!m.bad){ang=(ang-(t-last)/1000*2*Math.PI+2*Math.PI)%(2*Math.PI);render()}last=t;requestAnimationFrame(tick)}
 setP(0);requestAnimationFrame(tick);
