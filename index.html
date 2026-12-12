@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exercise CMR bore geometry model</title>
+<meta name="claude:search" content="An interactive, animated side-on model of a person pedalling a table-mounted MRI cycle ergometer inside a scanner bore. Sliders set body segment lengths, hip and crank heights, crank length and brake offset, and the page works out where the heart sits relative to isocentre and how close the knees come to the bore roof. Looks like an engineering datasheet with a scale drawing and live readouts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0d0f14,#e8ebf5);--mut:light-dark(#555b6a,#9aa3ba);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d3d8e6,#2a3150);--cob:#1240e0;--cobi:light-dark(#1240e0,#7d9bff);--red:light-dark(#c0221a,#ff7a70);--org:light-dark(#b25d00,#ffb55c);--mag:light-dark(#d8dbe2,#2b3147);--ok:light-dark(#0f7a3c,#5fd690)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--cob);color:#fff;padding:18px 0 16px}
+header h1{font-size:clamp(26px,4vw,40px)}
+header p{margin:6px 0 0;max-width:70ch;color:#dfe6ff;font-size:15px}
+</style>
+<header><div class="wrap"><h1>Exercise CMR bore geometry</h1><p>Supine cycling on a table-mounted ergometer in a 70 cm bore. Set the body and bike; the model finds where the heart has to sit and how close the knees come to the bore.</p></div></header>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:16px 0}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+.fig{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:8px}
+svg{display:block;width:100%;height:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+button,select{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--cobi);outline-offset:2px}
+button.pri{background:var(--cob);color:#fff;border-color:var(--cob)}
+.read{display:grid;gap:8px;align-content:start}
+.k{border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.k b{display:block;font:600 28px/1.1 "Space Grotesk",sans-serif}
+.k span{font-size:13px;color:var(--mut)}
+.k.warn b{color:var(--red)}.k.good b{color:var(--ok)}
+.note{font-size:13px;color:var(--mut)}
+</style>
+<main class="wrap">
+<section class="top">
+<div>
+<div class="fig"><svg id="sv" viewBox="-1000 -730 3000 1170" role="img" aria-label="Scale side view of the scanner, patient and ergometer"></svg></div>
+<div class="bar">
+<button id="play" class="pri" aria-pressed="true">Pause</button>
+<label for="preset" class="note">Preset</label>
+<select id="preset"></select>
+<button id="reset">Reset</button>
+</div>
+<p class="note">Drawn to scale in mm. Orange curve: knee path over one revolution. Hatched band: the zone the Lode brake section must stay out of.</p>
+</div>
+<div class="read" id="read" aria-live="polite"></div>
+</section>
+
+<style>
+.ctl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px;padding:4px 0 18px}
+.ctl h2{grid-column:1/-1;font-size:22px;margin-top:8px}
+.row{display:grid;grid-template-columns:2.2em minmax(0,1fr) 84px;gap:8px;align-items:center}
+.row .l{font:600 18px "Space Grotesk",sans-serif;color:var(--cobi)}
+.row p{grid-column:1/-1;margin:0 0 -4px;font-size:13px;color:var(--mut)}
+input[type=range]{width:100%;height:44px;accent-color:var(--cob)}
+input[type=number]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+</style>
+<section class="ctl" id="ctl"><h2>Body and bike</h2></section>
+<section class="ctl" id="ctl2"><h2>Scanner and limits</h2></section>
+
+<style>
+.src{border-top:1px solid var(--line);padding:14px 0 30px;font-size:14px;color:var(--mut)}
+.src h2{font-size:20px;color:var(--ink);margin-bottom:6px}
+.src ul{margin:0;padding-left:18px}
+</style>
+<section class="src">
+<h2>How the model works</h2>
+<ul>
+<li>The brake centre sits G from the spindle along the table, and must stay at least the brake clearance from the magnet's front cover. That sets the spindle's nearest position.</li>
+<li>At full reach (pedal furthest from the hip) the knee is bent θ. Leg reach is √(C² + D² + 2CD·cos θ); minus F gives hip-to-spindle distance; the height gap E − B gives its run along the table.</li>
+<li>The heart sits A behind the hip. If that leaves it past isocentre the heart offset is zero and the spindle sits further out; otherwise the offset is how far the heart lies outside isocentre.</li>
+<li>The knee is solved by two-link geometry for each crank angle. Peak knee height adds soft tissue above the joint and is compared with the bore roof, taken at the knee's lateral offset, where the knee lies inside the bore.</li>
+<li>Presets: UK Biobank stature (Fry et al. 2017, ages 45–64, pooled median 175.8 cm men, 162.6 cm women; P5/P95 assume normal heights). Segment ratios from ANSUR II mean landmark heights (Gordon et al. 2015); heart level from CT offsets to the xiphoid (Shin et al. 2007). D includes 80 mm from ankle to pedal spindle. Bore 70 cm and cover 157 cm (Siemens Sola); crank 90 mm and 50 cm brake clearance (Lode MRI Ergometer manual). θ 25–35° from bike-fit studies (Peveler 2007–2011; Bini 2011).</li>
+<li>Placeholders until measured: B, E, G, soft tissue, cover position and table-to-bore-centre offset.</li>
+</ul>
+</section>
+</main>
+
+<script>
+{
+const P=[
+ ["A","Heart → hip","Heart level to greater trochanter",150,500,357],
+ ["B","Hip height","Hip joint above table top",40,200,90],
+ ["C","Hip → knee","Greater trochanter to lateral femoral epicondyle",300,550,410],
+ ["D","Knee → pedal","Knee joint to pedal spindle (shank + ~80 mm foot)",350,650,499],
+ ["E","Spindle height","Crank centre above table top",100,500,300],
+ ["F","Crank length","Spindle to pedal axle",60,180,90],
+ ["G","Brake offset","Brake centre from spindle along table; + is away from magnet",-400,600,0],
+ ["θ","Knee bend","Knee flexion at full reach, degrees",10,50,25]];
+const S=[
+ ["cover","Cover face","Isocentre to front cover, mm (157 cm system ÷ 2)",700,900,785],
+ ["gap","Brake clearance","Minimum brake-to-cover distance, mm (Lode manual: 500)",300,800,500],
+ ["tbc","Table below bore centre","Table top below bore axis, mm",100,300,200],
+ ["lat","Knee off midline","Lateral offset where bore roof is checked, mm",0,200,100],
+ ["soft","Soft tissue","Added above knee joint, mm",20,100,50]];
+const R={M:[.2028,.2331,.2385],F:[.1803,.2328,.2476]};
+const pre=[["Median UK man, 175.8 cm","M",1758],["Median UK woman, 162.6 cm","F",1626],["95th centile man, 187.0 cm","M",1870],["5th centile man, 164.6 cm","M",1646],["95th centile woman, 172.9 cm","F",1729],["5th centile woman, 152.2 cm","F",1522],["Custom","",0]];
+const v={},$=id=>document.getElementById(id);
+function mk(list,host){host.insertAdjacentHTML("beforeend",list.map(([k,n,h,lo,hi,d])=>{v[k]=d;return `<div><div class="row"><p>${h}</p><span class="l">${k.length>2?"":k}</span><input type="range" id="r_${k}" min="${lo}" max="${hi}" step="1" value="${d}" aria-label="${n}"><input type="number" id="n_${k}" min="${lo}" max="${hi}" value="${d}" aria-label="${n} value"></div><div class="note">${n}</div></div>`}).join(""));
+ list.forEach(([k])=>{const r=$("r_"+k),n=$("n_"+k);const set=x=>{v[k]=+x;r.value=x;n.value=x;if("ACD".includes(k))$("preset").value="6";draw()};r.oninput=e=>set(e.target.value);n.onchange=e=>set(e.target.value)})}
+mk(P,$("ctl"));mk(S,$("ctl2"));
+$("preset").innerHTML=pre.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("");
+function setP(i){const [,s,h]=pre[i];if(!s)return;const r=R[s];[["A",r[0]*h],["C",r[1]*h],["D",r[2]*h+80]].forEach(([k,x])=>{x=Math.round(x);v[k]=x;$("r_"+k).value=x;$("n_"+k).value=x});draw()}
+$("preset").onchange=e=>setP(+e.target.value);
+$("reset").onclick=()=>{[...P,...S].forEach(([k,,,,,d])=>{v[k]=d;$("r_"+k).value=d;$("n_"+k).value=d});$("preset").value="0";setP(0)};
+function ik(hx,hy,px,py,C,D){const dx=px-hx,dy=py-hy,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d,a=(C*C-D*D+d*d)/(2*d),h=Math.sqrt(Math.max(C*C-a*a,0));let nx=-uy,ny=ux;if(ny<0){nx=-nx;ny=-ny}return [hx+a*ux+h*nx,hy+a*uy+h*ny]}
+function model(){const {A,B,C,D,E,F,G,cover,gap,tbc,lat,soft}=v,th=v["θ"]*Math.PI/180;
+ const reach=Math.sqrt(C*C+D*D+2*C*D*Math.cos(th)),L=reach-F,dh=E-B;
+ if(Math.abs(dh)>=L)return {bad:1};
+ const dz=Math.sqrt(L*L-dh*dh),spMin=cover+gap-G,off=Math.max(0,spMin-A-dz),hz=off+A,sz=hz+dz;
+ let pk=[0,-1e9],pkp=null;const path=[];
+ for(let i=0;i<=180;i++){const t=i/180*2*Math.PI,px=sz+F*Math.cos(t),py=E+F*Math.sin(t),k=ik(hz,B,px,py,C,D);path.push(k);if(k[1]>pk[1]){pk=k;pkp=[px,py]}}
+ const roofC=tbc+Math.sqrt(350*350-lat*lat),inBore=pk[0]<cover,top=pk[1]+soft,clr=roofC-top;
+ return {off,hz,sz,bz:sz+G,dz,path,pk,pkp,top,clr,inBore,roofC}}
+const sv=$("sv");let ang=0,run=!matchMedia("(prefers-reduced-motion:reduce)").matches,m;
+const T=(x,y,s,c="var(--ink)",a="start",sz=44)=>`<text x="${x}" y="${-y}" fill="${c}" font-size="${sz}" text-anchor="${a}" font-family="Inter,sans-serif">${s}</text>`;
+function draw(){m=model();render();readout()}
+function render(){const {cover,gap,tbc,F,E,B,A}=v,c=getComputedStyle(document.documentElement);
+ if(m.bad){sv.innerHTML=T(500,100,"Spindle height and hip height cannot be reached with these leg lengths","var(--red)","middle",40);return}
+ const roof=tbc+350,flo=tbc-350,ps=[m.sz+F*Math.cos(ang),E+F*Math.sin(ang)],k=ik(m.hz,B,ps[0],ps[1],v.C,v.D),hz0=m.off;
+ const y=n=>-n;let s=`<defs><pattern id="h" width="30" height="30" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="30" stroke="var(--cobi)" stroke-width="6" opacity=".35"/></pattern></defs>`;
+ s+=`<rect x="${-cover}" y="${y(roof+120)}" width="${2*cover}" height="120" fill="var(--mag)"/><rect x="${-cover}" y="${y(flo)}" width="${2*cover}" height="120" fill="var(--mag)"/>`;
+ s+=`<line x1="${-cover}" x2="${cover}" y1="${y(m.roofC)}" y2="${y(m.roofC)}" stroke="var(--red)" stroke-width="3" stroke-dasharray="14 10"/>`;
+ s+=`<rect x="${cover}" y="${y(roof+120)}" width="${gap}" height="${roof+120+80}" fill="url(#h)"/>`;
+ s+=`<rect x="-1000" y="0" width="3000" height="30" fill="var(--mut)"/>`;
+ s+=`<line x1="0" x2="0" y1="${y(roof+120)}" y2="${y(flo-120)}" stroke="var(--ink)" stroke-width="3" stroke-dasharray="16 12"/>`;
+ s+=`<line x1="${cover}" x2="${cover}" y1="${y(roof+120)}" y2="${y(flo-120)}" stroke="var(--mut)" stroke-width="3" stroke-dasharray="6 8"/>`;
+ s+=`<polyline points="${m.path.map(p=>p[0]+","+y(p[1])).join(" ")}" fill="none" stroke="var(--org)" stroke-width="4"/>`;
+ const hd=hz0-A-560;s+=`<line x1="${hd+90}" y1="${y(B+25)}" x2="${m.hz}" y2="${y(B)}" stroke="var(--ink)" stroke-width="20" stroke-linecap="round"/><circle cx="${hd}" cy="${y(B+30)}" r="90" fill="none" stroke="var(--ink)" stroke-width="12"/>`;
+ s+=`<path d="M${hz0} ${y(B+60)} l-28 -26 a18 18 0 0 1 28 -16 a18 18 0 0 1 28 16z" transform="translate(0 0)" fill="var(--red)"/>`;
+ s+=`<rect x="${m.bz-130}" y="${y(Math.max(E-F-30,140))}" width="260" height="${Math.max(E-F-30,140)}" fill="none" stroke="var(--cobi)" stroke-width="5" stroke-dasharray="14 8"/>`;
+ s+=`<circle cx="${m.sz}" cy="${y(E)}" r="${F}" fill="none" stroke="var(--cobi)" stroke-width="5"/><line x1="${m.sz}" y1="${y(E)}" x2="${ps[0]}" y2="${y(ps[1])}" stroke="var(--cobi)" stroke-width="12" stroke-linecap="round"/><circle cx="${m.sz}" cy="${y(E)}" r="12" fill="var(--cobi)"/>`;
+ s+=`<polyline points="${m.hz},${y(B)} ${k[0]},${y(k[1])} ${ps[0]},${y(ps[1])}" fill="none" stroke="var(--ink)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>`;
+ s+=`<circle cx="${m.pk[0]}" cy="${y(m.pk[1]+v.soft)}" r="12" fill="var(--org)"/>`;
+ s+=T(-cover+20,roof+40,"Magnet (70 cm bore)")+T(12,flo-90,"Isocentre")+T(cover+12,flo-60,"Front cover","var(--mut)")+T(cover+gap/2,roof+150,"Brake keep-out","var(--cobi)","middle");
+ s+=T(hz0,B+150,"Heart","var(--red)","middle")+T(m.bz,-60,"Brake (G = "+v.G+")","var(--cobi)","middle")+T(-cover+20,m.roofC-50,"Bore roof at knee offset","var(--red)");
+ s+=T(m.pk[0],m.pk[1]+v.soft+30,"Peak knee "+Math.round(m.top),"var(--org)","middle");
+ s+=`<line x1="0" x2="${hz0}" y1="${y(-300)}" y2="${y(-300)}" stroke="var(--red)" stroke-width="6"/>`+T(Math.max(hz0,0)+20,-315,"Heart offset "+Math.round(m.off)+" mm","var(--red)");
+ sv.innerHTML=s}
+function readout(){if(m.bad){$("read").innerHTML='<div class="k warn"><b>Unreachable</b><span>Lower E or raise B</span></div>';return}
+ const k=(t,b,c="")=>`<div class="k ${c}"><b>${b}</b><span>${t}</span></div>`;
+ const o=Math.round(m.off),cl=Math.round(m.clr);
+ $("read").innerHTML=k("Heart offset from isocentre, mm"+(o>150?" — beyond 150 mm off-resonance artefacts reported (Gusso 2012)":o>110?" — beyond the 110 mm Gusso 2012 achieved":""),o,o>110?"warn":"good")+
+ k("Peak knee top above table, mm, at "+Math.round(m.pk[0])+" mm from isocentre",Math.round(m.top))+
+ k(m.inBore?"Clearance to bore roof at the knee, mm":"Knee peaks outside the cover; bore roof not limiting",m.inBore?cl:"—",m.inBore&&cl<0?"warn":m.inBore&&cl<30?"warn":"good")+
+ k("Spindle from isocentre, mm",Math.round(m.sz))+k("Brake centre from isocentre, mm",Math.round(m.bz))+
+ `<p class="note">Values update as you drag. Placeholders: B, E, G, cover position and table offset.</p>`}
+$("play").onclick=e=>{run=!run;e.target.textContent=run?"Pause":"Play";e.target.setAttribute("aria-pressed",run)};
+if(!run){$("play").textContent="Play";$("play").setAttribute("aria-pressed","false")}
+let last=0;function tick(t){if(run&&m&&!m.bad){ang=(ang-(t-last)/1000*2*Math.PI+2*Math.PI)%(2*Math.PI);render()}last=t;requestAnimationFrame(tick)}
+setP(0);requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
