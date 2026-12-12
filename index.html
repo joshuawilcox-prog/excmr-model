@@ -62,7 +62,7 @@ input[type=number]{font:inherit;font-size:15px;width:100%;min-height:30px;paddin
 <button id="play" class="pri" aria-pressed="true">Pause</button>
 <button id="fwd" aria-label="Step forward 10 degrees">Step ▶</button>
 <span class="ang" id="ang" aria-live="polite"></span>
-<select id="preset" aria-label="Body preset"></select><select id="erg" aria-label="Ergometer preset"></select><select id="scn" aria-label="Scanner preset"></select>
+<select id="preset" aria-label="Body preset"></select><span id="cust" hidden><label style="font-size:14px;display:inline-flex;gap:6px;align-items:center">Height <input type="number" id="ht" min="140" max="210" step="0.1" value="175.8" style="width:5.5em;min-height:40px"> cm</label> <select id="sex" aria-label="Body proportions"><option value="M">Male proportions</option><option value="F">Female proportions</option></select></span><select id="erg" aria-label="Ergometer preset"></select><select id="scn" aria-label="Scanner preset"></select>
 <button id="reset">Reset</button>
 </div>
 <div class="read" id="read" aria-live="polite"></div>
@@ -83,7 +83,7 @@ input[type=number]{font:inherit;font-size:15px;width:100%;min-height:30px;paddin
 <li>The heart sits A behind the hip. If that leaves it past isocentre the heart offset is zero and the spindle sits further out; otherwise the offset is how far the heart lies outside isocentre.</li>
 <li>The knee is solved by two-link geometry for each crank angle. The end-on view treats each knee as a circle of radius "knee soft tissue" centred "knee lateral" from the midline; clearance is the gap between that circle at its highest point and the curved bore wall. The far leg (faded) is half a revolution out of phase.</li>
 <li>Presets: UK Biobank stature (Fry et al. 2017, ages 45–64, pooled median 175.8 cm men, 162.6 cm women; P5/P95 assume normal heights). Segment ratios from ANSUR II mean landmark heights (Gordon et al. 2015); heart level from CT offsets to the xiphoid (Shin et al. 2007). D includes 80 mm from ankle to pedal spindle. Crank 90 mm and 50 cm brake clearance (Lode MRI Ergometer manual). θ 25–35° from bike-fit studies (Peveler 2007–2011; Bini 2011).</li>
-<li>Ergometer presets. Lode MRI Ergometer: 90 mm cranks and a 50 cm brake keep-out (operator's manual); E and G are placeholders. Gusso 2012 (BioMed Eng OnLine 11:13): 60 mm cranks; aluminium build with a hydraulic disc brake and flywheel on the far side of the crank, so no magnetic keep-out; 390 × 550 × 385 mm, 27 kg; all 8 volunteers (1.64–1.82 m) were positioned within 110 mm of isocentre on a 60 cm Avanto. Its E (340 mm) and the 80 mm front-face allowance are estimates read off the paper's side drawing, not stated values.</li>
+<li>Ergometer presets. Lode MRI Ergometer: 90 mm cranks and a 50 cm brake keep-out (operator's manual); E and G are placeholders. Gusso 2012 (BioMed Eng OnLine 11:13): 60 mm cranks; built to avoid ferromagnetic materials, with a hydraulic disc brake and an aluminium flywheel on the far side of the crank, but with force transducers, an optical encoder and a battery-powered acquisition box on board; the paper gives no keep-out distance or MR-conditional rating, so the preset assumes none; 390 × 550 × 385 mm, 27 kg; all 8 volunteers (1.64–1.82 m) were positioned within 110 mm of isocentre on a 60 cm Avanto. Its E (340 mm) and the 80 mm front-face allowance are estimates read off the paper's side drawing, not stated values.</li>
 <li>Scanner presets (Siemens): Sola 1.5T, 70 cm bore, 157 cm cover to cover; Vida 3T, 70 cm bore, 186 cm cover to cover; Free.Max 0.55T, 80 cm bore, 165 cm cover to cover. Isocentre to front cover is taken as half that length. Siemens does not publish where the table top sits in the bore, so table → bore axis stays a placeholder for every scanner.</li>
 <li>Hover any parameter name for its definition. Gusso 2012 kept the heart within 110 mm of isocentre and reported off-resonance artefacts beyond 150 mm.</li>
 <li>Heart → head from ANSUR II stature minus heart level: about 28% of stature in men and 30% in women. UK Biobank does not record segment lengths.</li>
@@ -109,7 +109,7 @@ const S=[
  ["lat","Knee lateral","Each knee's distance from the midline, sideways (placeholder)",0,200,100],
  ["bore","Bore diameter","Patient bore diameter (Sola and Vida 70 cm; Free.Max 80 cm)",550,900,700],
  ["cover","Isocentre to front cover","Isocentre to the magnet's front cover face: half the cover-to-cover system length, assuming isocentre is central (unconfirmed)",600,1100,785],
- ["gap","Brake clearance","Minimum distance from the front cover to the brake centre. Lode: 500 mm keep-out for its electromagnetic brake. Gusso 2012 (non-magnetic hydraulic brake): no keep-out, so this is the housing's front face to the spindle, ~80 mm estimated from their drawing",0,800,500],
+ ["gap","Brake clearance","Minimum distance from the front cover to the brake centre. Lode: 500 mm keep-out for its electromagnetic brake. Gusso 2012: the paper states no keep-out (its brake is hydraulic, not electromagnetic, but it still carries electronics), so this is set to the housing's front face to the spindle, ~80 mm estimated from their drawing",0,800,500],
  ["tbc","Table → bore axis","How far the table top sits below the bore's central axis (placeholder)",100,300,200]];
 const SCN=[["Siemens MAGNETOM Sola 1.5T",{bore:700,cover:785}],["Siemens MAGNETOM Vida 3T",{bore:700,cover:930}],["Siemens MAGNETOM Free.Max 0.55T",{bore:800,cover:825}],["Custom scanner",null]];
 const ERG=[["Lode MRI Ergometer",{E:300,F:90,G:0,gap:500}],["Gusso 2012 custom ergometer",{E:340,F:60,G:0,gap:80}],["Custom ergometer",null]];
@@ -117,11 +117,13 @@ const R={M:[.2028,.2331,.2385,.2843],F:[.1803,.2328,.2476,.3008]};
 const pre=[["Median UK man, 175.8 cm","M",1758],["Median UK woman, 162.6 cm","F",1626],["95th centile man, 187.0 cm","M",1870],["5th centile man, 164.6 cm","M",1646],["95th centile woman, 172.9 cm","F",1729],["5th centile woman, 152.2 cm","F",1522],["Custom","",0]];
 const v={},$=id=>document.getElementById(id);
 function mk(list,host){host.insertAdjacentHTML("beforeend",list.map(([k,n,h,lo,hi,d])=>{v[k]=d;return `<div class="pr" title="${h}"><label for="n_${k}">${k.length>1&&k!=="θ"?"":`<span class="l">${k}</span>`}${n}</label><input type="number" id="n_${k}" min="${lo}" max="${hi}" value="${d}"><input type="range" id="r_${k}" min="${lo}" max="${hi}" step="1" value="${d}" aria-label="${n}"></div>`}).join(""));
- list.forEach(([k])=>{const r=$("r_"+k),n=$("n_"+k);const set=x=>{v[k]=+x;r.value=x;n.value=x;if("ACDH".includes(k))$("preset").value="6";if(["E","F","G","gap"].includes(k))$("erg").value="2";if(["bore","cover"].includes(k))$("scn").value="3";draw()};r.oninput=e=>set(e.target.value);n.onchange=e=>set(e.target.value)})}
+ list.forEach(([k])=>{const r=$("r_"+k),n=$("n_"+k);const set=x=>{v[k]=+x;r.value=x;n.value=x;if("ACDH".includes(k)){$("preset").value="6";$("cust").hidden=false}if(["E","F","G","gap"].includes(k))$("erg").value="2";if(["bore","cover"].includes(k))$("scn").value="3";draw()};r.oninput=e=>set(e.target.value);n.onchange=e=>set(e.target.value)})}
 mk(P,$("ctl"));mk(S,$("ctl2"));
 $("preset").innerHTML=pre.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("");
-function setP(i){const [,s,h]=pre[i];if(!s)return;const r=R[s];[["A",r[0]*h],["C",r[1]*h],["D",r[2]*h+80],["H",r[3]*h]].forEach(([k,x])=>{x=Math.round(x);v[k]=x;$("r_"+k).value=x;$("n_"+k).value=x});draw()}
+function setP(i){const [,s,h]=pre[i];$("cust").hidden=!!s;if(!s)return;$("ht").value=h/10;$("sex").value=s;applyH(s,h)}
+function applyH(s,h){const r=R[s];[["A",r[0]*h],["C",r[1]*h],["D",r[2]*h+80],["H",r[3]*h]].forEach(([k,x])=>{x=Math.round(x);v[k]=x;$("r_"+k).value=x;$("n_"+k).value=x});draw()}
 $("preset").onchange=e=>setP(+e.target.value);
+const custH=()=>{const h=+$("ht").value;if(h>=140&&h<=210)applyH($("sex").value,Math.round(h*10))};$("ht").oninput=custH;$("sex").onchange=custH;
 $("erg").innerHTML=ERG.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("");
 function setE(i){const o=ERG[i][1];if(!o)return;for(const k in o){v[k]=o[k];$("r_"+k).value=o[k];$("n_"+k).value=o[k]}draw()}
 $("erg").onchange=e=>setE(+e.target.value);
