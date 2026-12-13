@@ -45,6 +45,7 @@ button.pri{background:var(--cob);color:#fff;border-color:var(--cob);min-width:78
 .k span{font-size:12px;line-height:1.25;color:var(--mut);display:block}
 .k.warn b{color:var(--red)}.k.good b{color:var(--ok)}
 .note{font-size:13px;color:var(--mut)}
+.tpos{flex-wrap:wrap;gap:4px 10px}.tpos label{font-size:14px;white-space:nowrap}.tpos input[type=range]{flex:1 1 220px;min-width:160px;accent-color:var(--cob)}#auto[aria-pressed=true]{background:var(--cob);color:#fff;border-color:var(--cob)}
 .pan{border:1px solid var(--line);border-radius:6px;padding:6px 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;align-content:start;overflow:auto}
 .pan h2{grid-column:1/-1;font-size:15px;margin:4px 0 0;color:var(--cobi)}
 .pr{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:0 6px;align-items:center;padding:2px 0}
@@ -65,6 +66,7 @@ input[type=number]{font:inherit;font-size:15px;width:100%;min-height:30px;paddin
 <select id="preset" aria-label="Body preset"></select><span id="cust" hidden><label style="font-size:14px;display:inline-flex;gap:6px;align-items:center">Height <input type="number" id="ht" min="140" max="210" step="0.1" value="175.8" style="width:5.5em;min-height:40px"> cm</label> <select id="sex" aria-label="Body proportions"><option value="M">Male proportions</option><option value="F">Female proportions</option></select></span><select id="erg" aria-label="Ergometer preset"></select><select id="scn" aria-label="Scanner preset"></select>
 <button id="reset">Reset</button>
 </div>
+<div class="bar tpos"><label for="pos">Table position: heart <b id="posv"></b> mm from isocentre</label><input type="range" id="pos" min="0" max="1500" step="5" value="0" title="Slides the table, with patient and ergometer, in or out of the bore"><button id="auto" aria-pressed="true">Closest safe</button></div>
 <div class="read" id="read" aria-live="polite"></div>
 </div>
 <div class="pan" id="pan"><h2>Body measurements (mm)</h2><div id="ctl" style="display:contents"></div><h2>Bike and scanner settings (mm)</h2><div id="ctl2" style="display:contents"></div><p class="note" style="grid-column:1/-1;margin:6px 0 0">Hover a name for its definition. Crank turns clockwise as drawn; steps are 10°; arrow keys step, space plays.</p></div>
@@ -86,6 +88,7 @@ input[type=number]{font:inherit;font-size:15px;width:100%;min-height:30px;paddin
 <li>Presets: UK Biobank stature (Fry et al. 2017, ages 45–64, pooled median 175.8 cm men, 162.6 cm women; P5/P95 assume normal heights). Segment ratios from ANSUR II mean landmark heights (Gordon et al. 2015); heart level from CT offsets to the xiphoid (Shin et al. 2007). D includes 80 mm from ankle to pedal spindle. Crank 90 mm and 50 cm brake clearance (Lode MRI Ergometer manual). θ 25–35° from bike-fit studies (Peveler 2007–2011; Bini 2011).</li>
 <li>Ergometer presets. Lode MRI Ergometer: 90 mm cranks and a 50 cm brake keep-out (operator's manual); E and G are placeholders. Gusso 2012 (BioMed Eng OnLine 11:13): 60 mm cranks; built to avoid ferromagnetic materials, with a hydraulic disc brake and an aluminium flywheel on the far side of the crank, but with force transducers, an optical encoder and a battery-powered acquisition box on board; the paper gives no keep-out distance or MR-conditional rating, so the preset assumes none; 390 × 550 × 385 mm, 27 kg; all 8 volunteers (1.64–1.82 m) were positioned within 110 mm of isocentre on a 60 cm Avanto. Its E (340 mm) and the 80 mm front-face allowance are estimates read off the paper's side drawing, not stated values.</li>
 <li>Scanner presets (Siemens): Sola 1.5T, 70 cm bore, 157 cm cover to cover; Vida 3T, 70 cm bore, 186 cm cover to cover; Free.Max 0.55T, 80 cm bore, 165 cm cover to cover. Isocentre to front cover is taken as half that length. Siemens does not publish where the table top sits in the bore, so table → bore axis stays a placeholder for every scanner.</li>
+<li>The table position slider slides the table, with patient and ergometer, along the bore. "Closest safe" puts it at the nearest position that passes every check; drag it further in to see what collides, which is then reported in red.</li>
 <li>Hover any parameter name for its definition. Gusso 2012 kept the heart within 110 mm of isocentre and reported off-resonance artefacts beyond 150 mm.</li>
 <li>Heart → head from ANSUR II stature minus heart level: about 28% of stature in men and 30% in women. UK Biobank does not record segment lengths.</li>
 <li>Placeholders until measured: B, E, G, housing nose, knee and thigh soft tissue, knee lateral, isocentre to front cover and table → bore axis. The 80 mm ankle-to-spindle allowance in D is an estimate, and the foot is treated as a straight continuation of the shin.</li>
@@ -133,7 +136,7 @@ $("erg").onchange=e=>setE(+e.target.value);
 $("scn").innerHTML=SCN.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("");
 function setS(i){const o=SCN[i][1];if(!o)return;for(const k in o){v[k]=o[k];$("r_"+k).value=o[k];$("n_"+k).value=o[k]}draw()}
 $("scn").onchange=e=>setS(+e.target.value);
-$("reset").onclick=()=>{[...P,...S].forEach(([k,,,,,d])=>{v[k]=d;$("r_"+k).value=d;$("n_"+k).value=d});$("preset").value="0";$("erg").value="0";$("scn").value="0";setP(0)};
+$("reset").onclick=()=>{setAuto(true);[...P,...S].forEach(([k,,,,,d])=>{v[k]=d;$("r_"+k).value=d;$("n_"+k).value=d});$("preset").value="0";$("erg").value="0";$("scn").value="0";setP(0)};
 function ik(hx,hy,px,py,C,D){const dx=px-hx,dy=py-hy,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d,a=(C*C-D*D+d*d)/(2*d),h=Math.sqrt(Math.max(C*C-a*a,0));let nx=-uy,ny=ux;if(ny<0){nx=-nx;ny=-ny}return [hx+a*ux+h*nx,hy+a*uy+h*ny]}
 function model(){const {A,B,C,D,E,F,G,cover,gap,tbc,lat,soft,thigh,nose}=v,th=v["θ"]*Math.PI/180,Rb=v.bore/2;
  const reach=Math.sqrt(C*C+D*D+2*C*D*Math.cos(th)),L=reach-F,dh=E-B;
@@ -149,11 +152,20 @@ function model(){const {A,B,C,D,E,F,G,cover,gap,tbc,lat,soft,thigh,nose}=v,th=v[
   return {hz,sz,c,pk,at,path}}
  const off0=Math.max(0,spMin-A-dz);let off=off0,g=legs(off),why=off0>0?(spB>=spH?"brake keep-out":"housing at cover"):"none: heart at isocentre";
  if(g.c<0){while(g.c<0&&off<off0+2000){off+=5;g=legs(off)}why="leg hits bore or cover";}
+ const lim=off;let viol="";
+ if(!auto){off=v.pos;g=legs(off);const bz=g.sz+G,fails=[];
+  if(bz<cover+gap-0.5)fails.push("brake inside keep-out");
+  if(g.sz-nose<cover-0.5)fails.push("housing hits cover");
+  if(g.c<0)fails.push("leg hits bore or cover");
+  viol=fails.join("; ");why=viol?"Too far in: "+viol:"Manual: "+Math.round(off-lim)+" mm out from the limit";}
  const inBore=g.pk[0]<cover;
- return {off,hz:g.hz,sz:g.sz,bz:g.sz+G,dz,path:g.path,pk:g.pk,top:g.pk[1]+soft,clr:g.c,at:g.at,why,inBore,roofC:tbc+Math.sqrt(Math.max(Rb*Rb-lat*lat,0)),spMin}}
-const sv=$("sv");let ang=0,run=!matchMedia("(prefers-reduced-motion:reduce)").matches,m;
+ return {off,hz:g.hz,sz:g.sz,bz:g.sz+G,dz,path:g.path,pk:g.pk,top:g.pk[1]+soft,clr:g.c,at:g.at,why,lim,viol,inBore,roofC:tbc+Math.sqrt(Math.max(Rb*Rb-lat*lat,0)),spMin}}
+const sv=$("sv");let auto=true,ang=0,run=!matchMedia("(prefers-reduced-motion:reduce)").matches,m;
 const T=(x,y,s,c="var(--ink)",a="start",sz=44)=>`<text x="${x}" y="${-y}" fill="${c}" font-size="${sz}" text-anchor="${a}" font-family="Inter,sans-serif">${s}</text>`;
-function draw(){m=model();render();readout()}
+function draw(){m=model();if(!m.bad){if(auto){v.pos=Math.round(m.off/5)*5}$("pos").value=v.pos;$("posv").textContent=Math.round(m.off)}render();readout()}
+const setAuto=x=>{auto=x;$("auto").setAttribute("aria-pressed",x)};
+$("pos").oninput=e=>{setAuto(false);v.pos=+e.target.value;draw()};
+$("auto").onclick=()=>{setAuto(true);draw()};
 function render(){const {cover,gap,tbc,F,E,B,A}=v,c=getComputedStyle(document.documentElement);
  if(m.bad){sv.innerHTML=T(500,100,"Spindle height and hip height cannot be reached with these leg lengths","var(--red)","middle",40);return}
  const Rb=v.bore/2,roof=tbc+Rb,flo=tbc-Rb,ps=[m.sz+F*Math.cos(ang),E+F*Math.sin(ang)],k=ik(m.hz,B,ps[0],ps[1],v.C,v.D),hz0=m.off;
@@ -161,7 +173,7 @@ function render(){const {cover,gap,tbc,F,E,B,A}=v,c=getComputedStyle(document.do
  s+=`<rect x="${-cover}" y="${y(roof+120)}" width="${2*cover}" height="120" fill="var(--mag)"/><rect x="${-cover}" y="${y(flo)}" width="${2*cover}" height="120" fill="var(--mag)"/>`;
  s+=`<line x1="${-cover}" x2="${cover}" y1="${y(m.roofC)}" y2="${y(m.roofC)}" stroke="var(--red)" stroke-width="3" stroke-dasharray="14 10"/>`;
  s+=`<rect x="${cover}" y="${y(roof+120)}" width="${gap}" height="${roof+120+80}" fill="url(#h)"/>`;
- s+=`<rect x="-720" y="0" width="2420" height="30" fill="var(--mut)"/>`;
+ const xr=Math.max(1700,m.sz+Math.max(130,m.bz-m.sz+130)+120);sv.setAttribute("viewBox",`-720 -730 ${xr+720} 1110`);s+=`<rect x="-720" y="0" width="${xr+720}" height="30" fill="var(--mut)"/>`;
  s+=`<line x1="0" x2="0" y1="${y(roof+120)}" y2="${y(flo-120)}" stroke="var(--ink)" stroke-width="3" stroke-dasharray="16 12"/>`;
  s+=`<line x1="${cover}" x2="${cover}" y1="${y(roof+120)}" y2="${y(flo-120)}" stroke="var(--mut)" stroke-width="3" stroke-dasharray="6 8"/>`;
  s+=`<polyline points="${m.path.map(p=>p[0]+","+y(p[1])).join(" ")}" fill="none" stroke="var(--org)" stroke-width="4"/>`;
@@ -186,14 +198,14 @@ function front(ps,k){const {tbc,lat,soft,B,F,E}=v,y=n=>-n,k2=ik(m.hz,B,m.sz-(ps[
  s+=`<circle cx="0" cy="${y(tbc)}" r="9" fill="var(--ink)"/>`;
  const T2=(x,yy,t,c="var(--ink)",a="middle")=>`<text x="${x}" y="${-yy}" fill="${c}" font-size="40" text-anchor="${a}" font-family="Inter,sans-serif">${t}</text>`;
  s+=T2(0,tbc+Rb+135,"End-on, from the feet")+T2(0,tbc-30,"Bore axis","var(--mut)")+T2(0,-70,"Table top","var(--mut)")+T2(0,pt+20,"Peak knee "+Math.round(pt),"var(--org)");
- s+=T2(0,-200,"Tightest "+Math.round(m.clr)+" mm",m.clr<30?"var(--red)":"var(--ok)");
+ s+=T2(0,-200,m.at?"Tightest "+Math.round(m.clr)+" mm":"Legs out of bore",m.at&&m.clr<30?"var(--red)":"var(--ok)");
  $("fv").innerHTML=s}
 function readout(){if(m.bad){$("read").innerHTML='<div class="k warn"><b>Unreachable</b><span>Lower E or raise B</span></div>';return}
  const k=(t,b,c="")=>`<div class="k ${c}"><b${typeof b==="string"?' class="sm"':""}>${b}</b><span>${t}</span></div>`;
  const o=Math.round(m.off),cl=Math.round(m.clr);
- $("read").innerHTML=k("Heart offset from isocentre, mm"+(o>150?"; >150: artefact risk":o>110?"; >110 Gusso max":""),o,o>110?"warn":"good")+
+ $("read").innerHTML=k("Heart offset from isocentre, mm"+(o>150?"; >150: artefact risk":o>110?"; >110 Gusso max":""),o,m.viol?"warn":o>110?"warn":"good")+
  k("Peak knee top, mm (at "+Math.round(m.pk[0])+" from iso)",Math.round(m.top))+
- k("Tightest leg clearance, mm ("+(m.at?m.at[2]:"")+")",cl,cl<30?"warn":"good")+k("Heart position limited by",m.why,m.why.startsWith("none")?"good":"")+
+ (m.at?k("Tightest leg clearance, mm ("+m.at[2]+")",cl,cl<30?"warn":"good"):k("Tightest leg clearance","Legs out of bore","good"))+k(auto?"Heart position limited by":"Closest safe position: "+Math.round(m.lim)+" mm",m.why,m.viol?"warn":m.why.startsWith("none")?"good":"")+
  k("Spindle from isocentre, mm",Math.round(m.sz))+
  ""}
 const pl=$("play"),setRun=x=>{run=x;pl.textContent=run?"Pause":"Play";pl.setAttribute("aria-pressed",run)};
